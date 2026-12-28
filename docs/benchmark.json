@@ -1,0 +1,202 @@
+{
+  "single": {
+    "expected": 1024,
+    "files": 1,
+    "input_bytes": 5131264,
+    "stats": {
+      "native": {
+        "median_ms": 26.057000000000002,
+        "stdout_bytes": 5,
+        "measurements": [
+          {
+            "ms": 37.927,
+            "value": 1024,
+            "bytes": 5
+          },
+          {
+            "ms": 24.438,
+            "value": 1024,
+            "bytes": 5
+          },
+          {
+            "ms": 24.736,
+            "value": 1024,
+            "bytes": 5
+          },
+          {
+            "ms": 25.87,
+            "value": 1024,
+            "bytes": 5
+          },
+          {
+            "ms": 26.244,
+            "value": 1024,
+            "bytes": 5
+          },
+          {
+            "ms": 32.195,
+            "value": 1024,
+            "bytes": 5
+          }
+        ]
+      },
+      "rg": {
+        "median_ms": 11.3915,
+        "stdout_bytes": 5,
+        "measurements": [
+          {
+            "ms": 15.762,
+            "value": 1024,
+            "bytes": 5
+          },
+          {
+            "ms": 11.23,
+            "value": 1024,
+            "bytes": 5
+          },
+          {
+            "ms": 12.266,
+            "value": 1024,
+            "bytes": 5
+          },
+          {
+            "ms": 11.147,
+            "value": 1024,
+            "bytes": 5
+          },
+          {
+            "ms": 11.32,
+            "value": 1024,
+            "bytes": 5
+          },
+          {
+            "ms": 11.463,
+            "value": 1024,
+            "bytes": 5
+          }
+        ]
+      },
+      "facade": {
+        "median_ms": 1734.032,
+        "stdout_bytes": 4,
+        "measurements": [
+          {
+            "ms": 1646.572,
+            "value": 1024,
+            "bytes": 4
+          },
+          {
+            "ms": 1749.077,
+            "value": 1024,
+            "bytes": 4
+          },
+          {
+            "ms": 1734.032,
+            "value": 1024,
+            "bytes": 4
+          }
+        ]
+      }
+    }
+  },
+  "directory": {
+    "expected": 5120,
+    "files": 257,
+    "input_bytes": 25656320,
+    "stats": {
+      "native": {
+        "median_ms": 87.955,
+        "stdout_bytes": 5,
+        "measurements": [
+          {
+            "ms": 1345.803,
+            "value": 5120,
+            "bytes": 5
+          },
+          {
+            "ms": 93.833,
+            "value": 5120,
+            "bytes": 5
+          },
+          {
+            "ms": 110.407,
+            "value": 5120,
+            "bytes": 5
+          },
+          {
+            "ms": 82.077,
+            "value": 5120,
+            "bytes": 5
+          },
+          {
+            "ms": 81.686,
+            "value": 5120,
+            "bytes": 5
+          },
+          {
+            "ms": 79.971,
+            "value": 5120,
+            "bytes": 5
+          }
+        ]
+      },
+      "rg": {
+        "median_ms": 37.210499999999996,
+        "stdout_bytes": 773,
+        "measurements": [
+          {
+            "ms": 42.424,
+            "value": 5120,
+            "bytes": 773
+          },
+          {
+            "ms": 36.917,
+            "value": 5120,
+            "bytes": 773
+          },
+          {
+            "ms": 48.952,
+            "value": 5120,
+            "bytes": 773
+          },
+          {
+            "ms": 36.918,
+            "value": 5120,
+            "bytes": 773
+          },
+          {
+            "ms": 37.503,
+            "value": 5120,
+            "bytes": 773
+          },
+          {
+            "ms": 35.418,
+            "value": 5120,
+            "bytes": 773
+          }
+        ]
+      },
+      "facade": {
+        "median_ms": 1762.419,
+        "stdout_bytes": 4,
+        "measurements": [
+          {
+            "ms": 1762.419,
+            "value": 5120,
+            "bytes": 4
+          },
+          {
+            "ms": 1672.546,
+            "value": 5120,
+            "bytes": 4
+          },
+          {
+            "ms": 1910.281,
+            "value": 5120,
+            "bytes": 4
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+FAUJA Community Edition
+SPDX-License-Identifier: MPL-2.0
+
+This Source Code Form is subject to the terms of the Mozilla Public
+License, v. 2.0. If a copy of the MPL was not distributed with this
+file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+The full license is in community/LICENSE.
+
+This notice covers the following files in the Community source distribution
+
+  * FAUJA source files marked SPDX-License-Identifier: MPL-2.0, including
+    the generated FAUJA views under src/fauja/ui_generated/
+  * src/IDE/locales/ide/*.json
+  * src/IDE/locales/help/*.json
+  * src/IDE/locales/setup/*.json
+  * community/demo.fja
+  * examples/bonjour.fja
+  * examples/modules/FRAMES/module.toml
+
+The path list lets contributors edit translations and examples without
+adding license fields or comments that would change the file format.
+
+This grant excludes the FHUD and SoftHUB SDKs and their separate runtimes,
+Modux and Modux 3D applications, private sources, manuals, illustrations,
+recordings, models and third-party dependencies. Their respective terms
+apply. See community/RUNTIME-LICENSE.txt for the compiled runtime and
+docs/manuels/video/CREDITS.txt for the demonstration media.

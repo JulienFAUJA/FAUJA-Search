@@ -1,0 +1,52 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "fauja-search",
+  "version": "1.0.0",
+  "description": "Local code and text search with compact, targeted results. Native AVX2 acceleration for compatible queries.",
+  "author": {
+    "name": "JulienFAUJA",
+    "url": "https://github.com/JulienFAUJA"
+  },
+  "homepage": "https://github.com/JulienFAUJA/FAUJA",
+  "repository": "https://github.com/JulienFAUJA/FAUJA",
+  "license": "MPL-2.0",
+  "keywords": [
+    "code-search",
+    "regex",
+    "AST",
+    "local",
+    "AVX2",
+    "tokens",
+    "developer-tools"
+  ],
+  "extensions": {
+    "com.openai": {
+      "requires_local_executor": true,
+      "interface": {
+        "displayName": "FAUJA Search",
+        "shortDescription": "Compact native code search",
+        "longDescription": "Search authorized local files and Python declarations for exactly the information you need: a line number, range, count, signature, or selected fields. Native AVX2-accelerated text search on compatible Windows x64 systems; structured search uses the FAUJA search engine. Compact responses can reduce result tokens when compared with verbose listings. Speed depends on the query and corpus. Windows desktop execution only; no external service, account, or installed FAUJA application required.",
+        "developerName": "JulienFAUJA",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Local literal and regex search",
+          "Python syntax-tree search",
+          "Compact scalar and structured results"
+        ],
+        "websiteURL": "https://github.com/JulienFAUJA/FAUJA",
+        "supportURL": "https://github.com/JulienFAUJA/FAUJA/issues",
+        "defaultPrompt": [
+          "Find the inclusive end line of a Python function.",
+          "Count occurrences of a literal in my source folder.",
+          "Return only matching file paths and line numbers."
+        ],
+        "brandColor": "#253B68",
+        "logo": "./assets/logo.svg",
+        "composerIcon": "./assets/logo.svg"
+      },
+      "publication": {
+        "release_notes": "Initial standalone Windows x64 release. Native and structured search, compact outputs and documented fallback."
+      }
+    }
+  }
+}

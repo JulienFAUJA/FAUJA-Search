@@ -1,0 +1,297 @@
+# SPDX-License-Identifier: MPL-2.0
+"""Render the installed language catalog without importing Qt or providers."""
+from FaujaLang import Catalog, translate_script
+from FaujaLang.english import EFFECTS as ENGLISH_EFFECTS
+from FaujaLang.operations import MOBILE_OPERATIONS, PORTS, WIRE_TYPES
+from FaujaLang.translation import spelling
+from FaujaLang.documentation import display_path, field_help, field_rows, if_examples, search_example
+from .command_translation import translate_command
+
+
+EXAMPLES = {
+    **dict.fromkeys(("UPPER", "LOWER", "CAPITALIZE", "WORDCOUNT", "DISPLAY"), {"TEXT": '"Bonjour Ada"'}),
+    **dict.fromkeys(("SUM", "AVG", "MIN", "MAX"), {"LIST": "[1, 2, 3]"}),
+    "LEN": {"VALUE": '"abc"'},
+    "CONCATENATE": {"LIST": '["a", "b"]'},
+    "SEARCH": {"FILE.EXT": '"txt"', "DESTINATION": '"."'},
+    "SET": {"TYPE": '"ALIAS"', "NAME": '"SALUT"', "BASED_ON": '"UPPER"'},
+    "ZIP": {"SOURCE": '"note.txt"', "DESTINATION": '"notes.zip"'},
+    "UNZIP": {"SOURCE": '"notes.zip"', "DESTINATION": '"notes"'},
+    "WRITE": {"FILEPATH": '"note.txt"', "TEXT": '"OK"'},
+    "CREATE": {"TYPE": '"TEXT"', "FILEPATH": '"image-note.txt"', "TEXT": '"OK"'},
+    "MOVE": {"SOURCE": '"note.txt"', "DESTINATION": '"copie.txt"'},
+    "DELETE": {"FILEPATH": '"copie.txt"'},
+    "WAIT": {"DURATION": "0.01"},
+}
+
+
+def examples(key, language):
+    args = EXAMPLES[key]
+    if language == "EN" and args.get("TEXT") == '"Bonjour Ada"':
+        args = {**args, "TEXT": '"Hello Ada"'}
+    script = [key + ":"]
+    for path, value in args.items():
+        parts = path.split(".")
+        for depth, name in enumerate(parts, 1):
+            script.append("    " * depth + "." + name + ":" + (" " + value if depth == len(parts) else ""))
+    command = key + " " + " ".join(name + "=" + value for name, value in args.items())
+    return (translate_script("\n".join(script), language),
+            translate_command(command, language) if key in WIRE_TYPES else None)
+
+
+def _reference_names(definition, language):
+    primary = spelling(definition, language)
+    return [primary, *(name for name, code in zip(definition.names, definition.languages)
+                       if code == language and name != primary)]
+
+
+def _field_paths(catalog, verb, language):
+    for path, field in field_rows(catalog, verb):
+        description, kind, syntax = field_help(field, path, language, verb)
+        flags = "*" if field.required else ""
+        if field.repeatable:
+            flags += "[]"
+        if field.recursive:
+            flags += "…"
+        parent = display_path(catalog, verb, path[:-1], language)
+        locator = "." + parent.partition(" > ")[2].replace(" > ", "").removeprefix(".")
+        locator = locator + syntax.split(":")[0] if locator != "." else syntax.split(":")[0]
+        syntax_label = "Syntaxe" if language == "FR" else "Syntax"
+        indent_label = f"retrait de {4 * len(path)} espaces" if language == "FR" else f"{4 * len(path)} spaces indentation"
+        text = f"`{locator}`{flags} — {syntax_label} · `{syntax}` ({indent_label}) — {kind} — {parent}"
+        aliases = [name for name in _reference_names(field, language) if name != spelling(field, language)]
+        if aliases:
+            text += (" — Graphies : " if language == "FR" else " — Spellings: ") + ", ".join(
+                f"`.{name}`" for name in aliases)
+        if field.choices:
+            choices = catalog.suggested_values(verb, field, "", {}, language)
+            text += " (" + ", ".join(f"`{choice}`" for choice in choices) + ")"
+        if description:
+            text += " — " + description.rstrip(".") + "."
+        yield text
+
+
+def _script_syntax(catalog, verb, language):
+    """Render the declared hierarchy with the syntax used in the editor help."""
+    lines = [spelling(verb, language) + ":"]
+    for path, field in field_rows(catalog, verb):
+        _, kind, syntax = field_help(field, path, language, verb)
+        if kind in {"non accepté dans ce contexte", "not accepted in this context"}:
+            continue
+        flags = []
+        if field.required:
+            flags.append("obligatoire" if language == "FR" else "required")
+        if field.repeatable:
+            flags.append("répétable selon le parent" if language == "FR" else "repeatable depending on parent")
+        if field.recursive:
+            flags.append("groupe récursif" if language == "FR" else "recursive group")
+        if flags:
+            syntax += "  # " + ", ".join(flags)
+        lines.append("    " * len(path) + syntax)
+    return "\n".join(lines)
+
+
+def reference(language, *, catalog=None):
+    from FaujaLang.core import RULE_VERBS
+    catalog = catalog or Catalog()
+    fr = language == "FR"
+
+    def label(french, english):
+        return french if fr else english
+
+    rows = ["# FAUJA · " + label("Référence du langage", "Language reference"), "",
+            label("Généré par `fauja --reference FR`. Les exemples sont indépendants. Utilisez un dossier de test.",
+                  "Generated by `fauja --reference EN`. Examples are independent. Use a disposable folder."), "",
+            label("Chaque fiche donne la syntaxe du verbe sous forme d'une arborescence indentée. Les lignes montrent les attributs possibles, dont certains sont des variantes exclusives ; choisissez les champs indiqués pour le mode voulu. Le mot valeur représente la donnée à saisir selon le type. Les exemples complets sont indiqués séparément.",
+                  "Each entry gives the verb syntax as an indented tree. Lines show possible attributes, including mutually exclusive alternatives; select the fields appropriate to the desired mode. The word value stands for the data to enter according to its type. Complete examples are listed separately."), "",
+            label("`[]` marque un champ répétable et `…` un groupe récursif. Les chemins imbriqués suivent les blocs indentés.",
+                  "`[]` marks a repeatable field and `…` a recursive group. Nested paths follow indented blocks."), "",
+            label("`*` indique un champ obligatoire du catalogue. Les autres contraintes dépendent du mode. "
+                  "Les alias restent utilisables. Les effets et permissions déclarés peuvent être incomplets.",
+                  "`*` marks a required catalog field. Other constraints depend on the mode. "
+                  "Aliases remain valid. Declared effects and permissions may be incomplete."), "",
+            label("Pour les groupes de conditions récursifs, les enfants reprennent les mêmes formes. Les champs ou opérateurs refusés dans le contexte sont indiqués dans les fiches.",
+                  "Recursive condition groups reuse the same child forms. Fields or operators rejected in context are marked in the reference."), "",
+            label("Les commandes courtes commencent par `fauja ` dans la palette. Modux accepte aussi la forme sans préfixe. "
+                  "RETURN est réservé aux scripts. Android limite DISPLAY au texte. Les actions SoftHUB requièrent un fournisseur.",
+                  "Prefix short commands with `fauja ` in the palette. Modux also accepts the unprefixed form. "
+                  "RETURN is script-only. Android limits DISPLAY to text. SoftHUB actions need a provider."), "",
+            label("Un paramètre inconnu ou un type incompatible interrompt la validation. Les fichiers sources doivent exister. "
+                  "Simulez les écritures avec `--simulate` avant de les lancer.",
+                  "Unknown parameters or incompatible types fail validation. Source files must exist. "
+                  "Preview writes with `--simulate` before running them."), ""]
+    verbs = sorted(catalog.verbs(), key=lambda item: item.canonical)
+    rows[2:2] = [
+        label("## À taper dans FAUJA", "## Type this in FAUJA"), "",
+        "```fauja", search_example(language, catalog), "```", "",
+        label("Ce script cherche dans le dossier de travail et retient les fichiers de plus de 3 octets. Dans l’IDE, remplacez le point par le chemin absolu de votre dossier de test. Indentez chaque niveau de quatre espaces. Un booléen s'écrit VRAI ou FAUX.",
+              "This script searches the working folder for files larger than 3 bytes. In the IDE, replace the dot with the absolute path to your test folder. Indent each level by four spaces. Write booleans as TRUE or FALSE."), "",
+        label("La variante suivante sélectionne un fichier dont le nom sans extension contient large, et dont la taille dépasse 3 octets.",
+              "The next variant selects a file whose name without its extension contains large and whose size exceeds 3 bytes."), "",
+        "```fauja", search_example(language, catalog, ("WHERE", "ALL")), "```", "",
+        label("## Combiner les critères", "## Combining criteria"), "",
+        label("Dans un filtre, utilisez `ET`, `OU`, `XOR` (exactement une condition) et `SANS` ou `DIFFERENT_DE`. "
+              "Les parenthèses permettent de changer la priorité. Les paramètres d’action restent littéraux.",
+              "Use `AND`, `OR`, `XOR` (exactly one) and `WITHOUT` in filters. "
+              "Parentheses change precedence. Action parameters remain literal."), "",
+        label("Exemple FAUJA avec `.TAILLE: >= 100 ET < 500` et `.EXTENSION: JPG OU PNG` dans le bloc `.FICHIER`. "
+              "La taille se mesure en octets. L’égalité utilise simplement `:` dans FAUJA et `=` dans Modux.",
+              "FAUJA accepts `.SIZE: >= 100 AND < 500` and `.EXT: JPG OR PNG` under `.FILE`. "
+              "Sizes are in bytes. Use `:` in FAUJA and `=` in Modux for equality."), "",
+        label("Dans Modux et Modux 3D, essayez `CHERCHER FICHIER TAILLE>=100 ET <500 EXTENSION=JPG OU PNG`. "
+              "Pour une date, `DATE_CREATION=APRES 2026-01-01` exclut le 1er janvier entier. "
+              "`PLUS_RECENT` signifie `APRES` et `PLUS_ANCIEN` signifie `AVANT`. "
+              "Les dates acceptent AAAA-MM-JJ, JJ/MM/AAAA ou une heure locale comme 2026-01-01T14:30.",
+              "In Modux and Modux 3D try `SEARCH FILE SIZE>=100 AND <500 EXT=JPG OR PNG`. "
+              "`CREATED_AT=AFTER 2026-01-01` excludes all of January 1. "
+              "`NEWER` means `AFTER` and `OLDER` means `BEFORE`. "
+              "Use YYYY-MM-DD, DD/MM/YYYY or local time such as 2026-01-01T14:30."), "",
+        label("## À taper dans Modux (autre syntaxe)", "## Type this in Modux (different syntax)"), "",
+        "`" + examples("SEARCH", language)[1] + "`", "",
+        label("Cet autre exemple cherche les fichiers .txt. En Modux, saisissez la commande sur une seule ligne et affectez les valeurs avec = ; gardez les guillemets autour des textes et chemins.",
+              "This separate example finds .txt files. In Modux, use one line and assign values with =; keep quotes around text and paths."), "",
+    ]
+    total_fields = sum(1 for verb in verbs for _ in field_rows(catalog, verb))
+    described = sum(bool(field_help(field, path, language, verb)[0]) for verb in verbs
+                    for path, field in field_rows(catalog, verb))
+    rows += [label(f"Couverture : {len(verbs)} verbes ; {total_fields} chemins d’attribut ; {described} descriptions renseignées.",
+                  f"Coverage: {len(verbs)} verbs; {total_fields} field paths; {described} with descriptions."), ""]
+    for verb in verbs:
+        key = verb.canonical
+        name = spelling(verb, language)
+        help_text = dict(verb.localized_summaries).get(language, "[FR] " + verb.summary)
+        modes = []
+        if verb.executable:
+            modes.append("Script")
+        if key in WIRE_TYPES:
+            modes.append(label("Commande courte et Modux", "Short command and Modux"))
+        if key in {"TRIER_EXTRAITS", "PYTHON"} or key in RULE_VERBS or key.startswith("RESEAU.FTP."):
+            modes.append(label("Modux interactif", "Interactive Modux"))
+        if key in RULE_VERBS:
+            modes.append(label("Android en mémoire", "Android in memory"))
+        if key in MOBILE_OPERATIONS:
+            modes.append("Android")
+        if not modes:
+            modes.append(label("Catalogue", "Catalog"))
+        fields = list(_field_paths(catalog, verb, language))
+        rows += [f"## {name} · {verb.stability}", "", help_text + ".", "",
+                 " · ".join(modes) + " → `" + verb.result_type + "`", "",
+                 label("Graphies", "Spellings") + " · " + ", ".join(f"`{n}`" for n in _reference_names(verb, language)), ""]
+        rows += [label("### Syntaxe de script" if verb.executable else "### Syntaxe déclarée (catalogue)",
+                       "### Script syntax" if verb.executable else "### Declared syntax (catalog)"),
+                 "", "```fauja", _script_syntax(catalog, verb, language), "```", ""]
+        if verb.executable and key == "IF":
+            rows += [label("### Syntaxe de SI avec un test direct", "### IF syntax with a direct test"), "",
+                     "```fauja",
+                     label("SI:\n    .CONDITION:\n        .VALEUR: <valeur ou %VARIABLE>\n        .EGAL_A: <valeur>\n    .ALORS: SCRIPT.<nom>\n    .SINON: SCRIPT.<nom>",
+                           "IF:\n    .TEST:\n        .VALUE: <value or %VARIABLE>\n        .EQUALS: <value>\n    .THEN: SCRIPT.<name>\n    .ELSE: SCRIPT.<name>"),
+                     "```", "",
+                     label("Le test contient VALEUR et un seul opérateur. Un groupe TOUTES, AU_MOINS_UNE ou NON peut remplacer CONDITION au même niveau. ALORS est obligatoire et SINON facultatif. Remplacez les noms par ceux des fichiers réels à côté du script principal.",
+                           "The test contains VALUE and exactly one operator. An ALL, ANY or NOT group can replace TEST at the same level. THEN is required and ELSE optional. Substitute the names of actual files next to the main script."), ""]
+            rows += [label("Créez les trois fichiers ci-dessous dans le même dossier. Exécutez choix.fja. La première branche renvoie OUI. Remplacez 3 par 0 dans le test pour obtenir NON.",
+                           "Create all three files in the same folder. Run choice.fja. The first branch returns YES. Change 3 to 0 in the test to get NO."), ""]
+            for filename, example in if_examples(language, catalog):
+                rows += [f"`{filename}`", "", "```fauja", example, "```", ""]
+        elif verb.executable and key == "SEARCH":
+            rows += [label("### Syntaxe d’une condition sur une propriété du fichier", "### Syntax of a file-property condition"), "",
+                     "```fauja",
+                     label("CHERCHER:\n    .DESTINATION: \"dossier\"\n    .CRITERES:\n        .CONDITION:\n            .CHAMPS:\n                .TAILLE:\n                    .SUPERIEUR_A: <nombre d’octets>",
+                           "SEARCH:\n    .DESTINATION: \"folder\"\n    .WHERE:\n        .TEST:\n            .FIELDS:\n                .SIZE:\n                    .GREATER_THAN: <number of bytes>"),
+                     "```", "",
+                     label("CHAMPS reçoit la propriété suivie de son opérateur indenté. La forme courte utilise CHAMP et un opérateur au même niveau. CRITERES contient un test ou un seul groupe de tests. Les opérateurs numériques sont réservés aux propriétés numériques.",
+                           "FIELDS contains a property followed by the indented operator. The short form uses FIELD and an operator at the same level. WHERE contains a test or one group of tests. Numeric operators require numeric properties."), "",
+                     label("### Exemple à exécuter", "### Runnable example"), "",
+                     "```fauja", search_example(language, catalog), "```", ""]
+            script, command = examples(key, language)
+            rows += ["Modux — `" + command + "`", ""]
+            rows += [label("### Filtrer des images avec NudeNet", "### Filter images with NudeNet"), ""]
+            from FaujaLang.nudenet_search import CLASSES
+            rows += ["```fauja", label('CHERCHER:\n    .DESTINATION: "photos"\n    .NUDENET:\n        .CLASSE: [FACE_FEMALE, FACE_MALE]\n        .BROUILLER: VRAI\n    .FICHIER:\n        .EXTENSION: [JPG, PNG]',
+                                      'SEARCH:\n    .DESTINATION: "photos"\n    .NUDENET:\n        .CLASS: [FACE_FEMALE, FACE_MALE]\n        .BLUR: TRUE\n    .FILE:\n        .EXT: [JPG, PNG]'),
+                     "```", "", "Modux / Modux 3D", "",
+                     label('`CHERCHER destination="photos" NUDENET CLASSE=[FACE_FEMALE, FACE_MALE] BROUILLER=VRAI FICHIER EXTENSION=[JPG, PNG]`',
+                           '`SEARCH destination="photos" NUDENET CLASS=[FACE_FEMALE, FACE_MALE] BLUR=true FILE EXT=[JPG, PNG]`'), "",
+                     label("Chaque critère s’applique à une image. Dans un script, écrivez par exemple `.CLASSE: FACE_FEMALE ET FACE_MALE`.",
+                           "Each condition applies to one image. In a script, use `.CLASS: FACE_FEMALE AND FACE_MALE`."), "",
+                     label("- `CLASSE=FACE_FEMALE ET FACE_MALE` exige les deux classes.",
+                           "- `CLASS=FACE_FEMALE AND FACE_MALE` requires both classes."),
+                     label("- `CLASSE=FACE_FEMALE OU FACE_MALE` accepte l’une, l’autre ou les deux, comme la liste ci-dessus.",
+                           "- `CLASS=FACE_FEMALE OR FACE_MALE` accepts either or both, like the list above."),
+                     label("- `CLASSE=FACE_FEMALE XOR FACE_MALE XOR FEET_COVERED` exige exactement une des trois classes. Les raccourcis de `OU EXCLUSIF` sont `XOR`, `OUX`, `XOU`, `OUEX` et `OU EX`.",
+                           "- `CLASS=FACE_FEMALE XOR FACE_MALE XOR FEET_COVERED` requires exactly one of the three classes. French aliases are `OU EXCLUSIF`, `OUX`, `XOU`, `OUEX` and `OU EX`."),
+                     label("- `CLASSE=SANS FACE_MALE` exclut FACE_MALE et garde les images analysées sans détection.",
+                           "- `CLASS=WITHOUT FACE_MALE` excludes FACE_MALE and keeps images with no detections."),
+                     label("- `CLASSE=FACE_FEMALE SANS FACE_MALE` exige FACE_FEMALE et exclut FACE_MALE.",
+                           "- `CLASS=FACE_FEMALE WITHOUT FACE_MALE` requires FACE_FEMALE and excludes FACE_MALE."), "",
+                     label("`ET` et `SANS` ont priorité sur `XOR`, qui a priorité sur `OU`. Pour exclure les deux classes, utilisez `SANS (FACE_FEMALE OU FACE_MALE)` ou `SANS [FACE_FEMALE, FACE_MALE]`.",
+                           "`AND` and `WITHOUT` take precedence over `XOR`, then `OR`. To exclude both classes, use `WITHOUT (FACE_FEMALE OR FACE_MALE)` or `WITHOUT [FACE_FEMALE, FACE_MALE]`."), "",
+                     label("Sans `CLASSE`, il faut au moins une détection. `FICHIER` est facultatif. Sans flou, la galerie renvoie les originaux.",
+                           "Omitting `CLASS` requires at least one detection. `FILE` is optional. Without blur, the gallery returns original paths."), "",
+                     ", ".join(f"`{name}`" for name in CLASSES), ""]
+        elif key == "VIDEO":
+            rows += [label("### Filtrer des vidéos avec NudeNet", "### Filter videos with NudeNet"), "",
+                     "```fauja",
+                     label('VIDEO:\n    .DESTINATION: "videos"\n    .NUDENET:\n        .CLASSE: FACE_FEMALE ET FACE_MALE\n        .INTERVALLE: 2',
+                           'VIDEO:\n    .DESTINATION: "videos"\n    .NUDENET:\n        .CLASS: FACE_FEMALE AND FACE_MALE\n        .INTERVAL: 2'),
+                     "```", "", "Modux / Modux 3D", "",
+                     label('`VIDEO DESTINATION="videos" NUDENET CLASSE=FACE_FEMALE ET FACE_MALE INTERVALLE=2`',
+                           '`VIDEO DESTINATION="videos" NUDENET CLASS=FACE_FEMALE AND FACE_MALE INTERVAL=2`'), "",
+                     label("Sans `NUDENET`, la commande liste les vidéos. `FICHIER` permet de restreindre les fichiers à analyser.",
+                           "Without `NUDENET`, the command lists videos. Use `FILE` to restrict the files to analyze."), "",
+                     label("`ET`, `OU`, `SANS` et `XOR` portent sur toutes les classes observées dans la vidéo, même à des instants différents. `XOR` exige exactement une classe parmi les choix.",
+                           "`AND`, `OR`, `WITHOUT` and `XOR` apply to the classes detected across the entire video, even at different times. `XOR` requires exactly one of the listed classes."), "",
+                     label("Par défaut, le modèle analyse une image toutes les deux secondes, dès le début. Un événement bref peut échapper à cet échantillonnage. `INTERVALLE` accepte un nombre positif de secondes ou `NORMAL` pour analyser chaque image.",
+                           "By default the model analyzes one frame every two seconds, starting at the beginning. Sampling can miss brief events. `INTERVAL` accepts a positive number of seconds or `NORMAL` for every frame."), "",
+                     label("Dans Modux 3D, F8 bascule les flèches entre commande et résultats. F6 suspend ou reprend la lecture. F7 active ou coupe le son du centre.",
+                           "In Modux 3D, F8 switches the arrow keys between the command and results. F6 pauses or resumes playback. F7 toggles audio for the center video."), ""]
+        elif key.startswith("RESEAU.FTP."):
+            if key.endswith(".CONNECTER"):
+                rows += ['Modux — `FTP IP="192.168.1.20"`', "",
+                         label("Après connexion, choisissez 1 pour enregistrer le profil. Saisissez ensuite son numéro dans `@FTP`. En script, utilisez .IP pour une connexion anonyme ou .PROFIL pour un compte enregistré.",
+                               "After login, choose 1 to save a profile. Enter its number in `@FTP` to reconnect. Scripts use .IP for anonymous access or .PROFIL for a saved account."), ""]
+            rows += [label("`@FTP` puis Ctrl+Entrée ouvre le menu numéroté. Modux utilise la session active si vous omettez SESSION.",
+                           "Use `@FTP` then Ctrl+Enter for the numbered menu. Modux uses the active session when SESSION is omitted."), ""]
+            if key.endswith(".LISTER"):
+                rows += ['Modux — `FTP.LISTER EXT="jpg,png"`', ""]
+        elif key == "PYTHON":
+            rows += [label("### Filtrer la galerie dans Modux", "### Filter the Modux gallery"), "",
+                     label('`IMAGE DESTINATION="photos" FICHIER EXTENSION="jpg" | PYTHON SCRIPT="filtre_paysage.py"`',
+                           '`IMAGE DESTINATION="photos" FILE EXT="jpg" | PYTHON SCRIPT="filtre_paysage.py"`'), "",
+                     label("La commande fournit la liste des chemins. Dans un script FAUJA, utilisez `.SOURCE: %IMAGE` après la recherche. Confirmez uniquement les scripts de confiance.",
+                           "The pipe supplies the paths. In a FAUJA script, use `.SOURCE: %IMAGE` after the search. Only confirm scripts you trust."), "",
+                     "```python", "def garder(image):", "    return image.width > image.height", "```", "",
+                     label("La fonction reçoit une image Pillow à la fois. `True` conserve son chemin dans la galerie. `False` l’écarte. Ajoutez `| COMPTER` pour obtenir le nombre de correspondances.",
+                           "The function receives one Pillow image at a time. `True` keeps its path in the gallery. `False` discards it. Append `| COUNT` to count matches."), ""]
+        elif verb.executable and key in EXAMPLES:
+            script, command = examples(key, language)
+            rows += ["```fauja", script, "```", ""]
+            if command:
+                rows += ["Modux — `" + command + "`", ""]
+        elif not verb.executable:
+            rows += [label("Non implémenté dans les scripts.", "Not implemented in scripts."), ""]
+        if fields:
+            rows += [label("Attributs", "Fields"), "", *("- " + field for field in fields), ""]
+        if verb.effects:
+            effects = " / ".join(verb.effects) if fr else ENGLISH_EFFECTS.get(key, help_text)
+            rows += [label("Effets", "Effects") + " · " + effects, ""]
+        if verb.permissions:
+            rows += [label("Permissions", "Permissions") + " · " + ", ".join(verb.permissions), ""]
+        if key in WIRE_TYPES:
+            rows += ["JSON · `" + WIRE_TYPES[key] + "`", ""]
+        if key == "CONVERTIR_VOIX":
+            rows += [label("Une sortie renvoie un chemin WAV. Plusieurs sorties renvoient une liste de chemins.",
+                           "One output returns a WAV path. Multiple outputs return a list of paths."), ""]
+        if key == "REGEX":
+            rows += [label("Une recherche renvoie les correspondances. Enregistrer un motif renvoie son nom.",
+                           "A search returns matches. Saving a pattern returns its name."), ""]
+        if key == "LECTURE":
+            rows += [label("La lecture renvoie un message et la préparation une liste de chemins audio.",
+                           "Playback returns a message and preparation returns a list of audio paths."), ""]
+        if key in PORTS:
+            port = PORTS[key]
+            rows += [f"Pipeline · `{' / '.join(port.inputs) or '—'} → {port.output}`", ""]
+        if key == "SET":
+            rows += [label("Pour une fonction, `.TYPE_RETOUR` contrôle la dernière valeur produite.",
+                           "For a function, `.RETURN_TYPE` checks the last emitted value."),
+                     "", "`ANY` · `STRING` · `NUMBER` · `INTEGER` · `BOOLEAN` · `ARRAY` · `OBJECT`", ""]
+    return "\n".join(rows)

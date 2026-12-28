@@ -1,0 +1,4 @@
+Build with Windows x64 MinGW-w64 GCC, in this source directory:
+gcc -std=c11 -O2 -static -municode -o fauja-search.exe launcher.c
+g++ -std=c++17 -O2 -static -municode -o fauja-native.exe native_literal.cpp
+Place both EXEs in skills/fauja-search/bin. Build the matching native library with build_regex_native.py, using licensed PCRE2 DLL and notices; see --help. The original source includes regex_projection.hpp.
