@@ -1,16 +1,35 @@
-# 🔎 FAUJA Search
+# 🔎 FAUJA Search [SKILL]
 
-**Find the answer, not the entire file.** A standalone local search skill for coding agents, powered by FAUJA. Return an exact count, source location, signature or selected fields instead of sending verbose listings into the context.
+**An AI agent skill for Codex and compatible local coding agents that reduces unnecessary code-search tokens.**
+
+Give your AI agent the answer instead of a wall of search results. FAUJA Search uses a native C/C++ AVX2 search engine and FAUJA's structured queries to return precisely the fact the agent needs. Keep more of your context window for reasoning, editing and testing.
+
+[**Download the AI agent skill for Windows x64**](https://github.com/JulienFAUJA/FAUJA-Search/releases/download/v1.0.0/FAUJA-Search-1.0.0-windows-x64.zip) · No cloud API · No separate FAUJA installation.
 
 [![Version](https://img.shields.io/badge/version-1.0.0-blue)](https://github.com/JulienFAUJA/FAUJA-Search/releases/tag/v1.0.0)
 [![Windows x64](https://img.shields.io/badge/platform-Windows%20x64-0078D6)](https://github.com/JulienFAUJA/FAUJA-Search/releases/tag/v1.0.0)
 [![License](https://img.shields.io/badge/license-MPL--2.0-green)](LICENSE)
 
+## Why install this AI agent skill?
+
+An agent often needs **one answer**, not hundreds of lines returned by a search tool.
+
+| Ask your AI agent | FAUJA Search can return |
+|---|---|
+| Where does the Python function `read` end in `module.py`? | `3` (inclusive end line in the test fixture) |
+| Count occurrences of this text in a source directory. | `5120` (the measured synthetic directory count) |
+| Does this literal exist? | `true` or `false` |
+| Find a function's start/end lines or signature. | Only the requested fields |
+
+**Measured example:** counting the same literal across 257 synthetic files returned **5 bytes instead of 773 bytes** of unaggregated Ripgrep output: **99.35% less output text by bytes**. Fewer output bytes can mean fewer context tokens; exact token savings depend on the tokenizer and query. Ripgrep can also compress its output with an aggregation step.
+
+The skill tells the agent which search backend and return fields to choose, so it avoids dumping source code when an exact answer is sufficient.
+
 ## 🚀 Get started
 
 1. Download the [Windows x64 release ZIP](https://github.com/JulienFAUJA/FAUJA-Search/releases/download/v1.0.0/FAUJA-Search-1.0.0-windows-x64.zip), not GitHub's automatic source archive.
 2. Extract it and copy **skills/fauja-search** into your local coding agent's skills directory (for Codex, typically `$HOME/.codex/skills`, or the `skills` directory under your configured `CODEX_HOME`).
-3. In a new agent session, select **fauja-search** or ask it to use FAUJA Search. No FAUJA installation, additional Python installation, MCP server or API key is required.
+3. In a new agent session, select **fauja-search** or ask your AI agent to use the FAUJA Search skill for targeted code searches. No FAUJA installation, additional Python installation, MCP server or API key is required.
 
 The same portable skill directory is available in [package/skills/fauja-search](package/skills/fauja-search). See its [SKILL.md](package/skills/fauja-search/SKILL.md) and [structured search reference](package/skills/fauja-search/references/structured-search.md).
 
@@ -38,7 +57,7 @@ Find the inclusive end line of a Python function:
 
 ## ⚡ Performance and context savings
 
-Output is targeted to the requested fact. This can reduce the tokens consumed by verbose search results. The native engine can accelerate compatible searches; actual performance depends on the query and corpus. In the two standalone end-to-end literal tests, Ripgrep was faster. The directory count returned 5 bytes instead of 773 bytes of per-file Ripgrep results; this is an output-size comparison, not a measured token percentage. Ripgrep can also aggregate results.
+The native fast path uses C/C++, AVX2 and multithreading for compatible searches. Structured queries use the FAUJA engine and fall back when necessary. Actual speed depends on the query and corpus; Ripgrep was faster in the two standalone end-to-end literal tests. No blanket speedup or token-saving percentage is claimed.
 
 See the [benchmark methodology and measurements](package/BENCHMARK.md) and the [raw synthetic measurements](docs/benchmark.json).
 
