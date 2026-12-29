@@ -1,0 +1,4 @@
+interface:
+  display_name: "FAUJA Search"
+  short_description: "Find people in photos, Python functions and text"
+  default_prompt: "Use $fauja-search to search my authorized local folder and return only the matching paths or requested facts."

@@ -1,24 +1,47 @@
-# Structured search reference
+# Structured search
 
-For regular expressions, declarations and structured returns, use fauja-search.exe. It embeds the public FAUJA read-only search facade, dispatches fully compatible regex projections to the DLL, and falls back to the established engine otherwise. Ask for capabilities of only the relevant provider when uncertain:
+Use the bundled `bin/fauja-search.exe` for regular expressions, declarations and file projections. It exposes the read-only FAUJA search facade. Run a single search per authorized root. In these PowerShell 7.3+ examples, `$search` is the absolute executable path and `$root` is the authorized folder.
 
-    & "<skill-dir>/bin/fauja-search.exe" --search-capabilities code
-    & "<skill-dir>/bin/fauja-search.exe" --search-capabilities regex
+Inspect one provider when you need its supported fields.
 
-Examples (PowerShell):
+```powershell
+& $search --search-capabilities code
+& $search --search-capabilities regex
+& $search --search-capabilities files
+```
 
-    & "<skill-dir>/bin/fauja-search.exe" modux --search 'CHERCHER DESTINATION="module.py" CODE TYPE=FONCTION NOM="read"' --root "src" --return LIGNE_FIN
-    & "<skill-dir>/bin/fauja-search.exe" modux --search 'CHERCHER DESTINATION="module.py" CODE TYPE=FONCTION NOM="read"' --root "src" --return LIGNE_DEBUT --return LIGNE_FIN
-    & "<skill-dir>/bin/fauja-search.exe" modux --search 'REGEX MOTIF="example" SOURCE DOSSIER="." RECURSIF="VRAI"' --root "src" --return NB_OCCURRENCES
+## Python declarations
 
-Use single concrete root and one query per call. For simple literals unsupported by the native launcher, use a properly escaped regex literal with the standard engine. Do not concatenate untrusted input into shell code: pass arguments separately and escape DSL string values. Use FAUJA script notation on stdin with --search - (without modux) when quoting becomes complex; for example:
+```powershell
+& $search modux --search 'CHERCHER DESTINATION="." CODE TYPE=FONCTION' --root $root --return FICHIERS
+& $search modux --search 'CHERCHER DESTINATION="." CODE TYPE=FONCTION NOM="blabla"' --root $root --return SOURCE --return NOM_QUALIFIE --return NB_LIGNES
+& $search modux --search 'CHERCHER DESTINATION="module.py" CODE TYPE=FONCTION NOM="blabla"' --root $root --return LIGNE_DEBUT --return LIGNE_FIN
+& $search modux --search 'CHERCHER DESTINATION="module.py" CODE TYPE=FONCTION NOM="blabla"' --root $root --return SIGNATURE
+& $search modux --search 'CHERCHER DESTINATION="." CODE TYPE=CLASSE NOM="Album"' --root $root --return FICHIERS
+```
 
-    CHERCHER:
-        .DESTINATION: "module.py"
-        .CODE:
-            .TYPE: FONCTION
-            .NOM: "read"
+`TYPE=FONCTION` includes Python functions, async functions, nested definitions and methods. Search each authorized project and keep its identity with the result. A unique match in an explicit file can be a scalar. Ambiguous results include disambiguating fields. Do not select the first homonym. `NB_LIGNES` is `LIGNE_FIN - LIGNE_DEBUT + 1`. The span starts on the declaration line, excludes preceding decorators and counts blank lines and comments within the span.
 
-Use --max-bytes 8192 and a suitable --limit for lists where needed; scalar counts must not be truncated. Use --diagnostics only to troubleshoot backend selection (stderr). Output is UTF-8 JSON. Lines are one-based; end lines are inclusive. A unique declaration in an explicit file can return a number. For ambiguous names, retain the returned relative paths, qualified names and locations, and ask which if needed. Empty list is no match only on success. Exit 0 = success, 3 = incomplete/truncated (report this), 2 = error, 130 = cancelled. Never use an ambiguous first match as proof.
+## Text and files
 
-Compare speed only for equal queries and results. Compact fields reduce tokens relative to verbose output but other tools can also return compact outputs. Use native acceleration only for compatible requests; report limitations instead of inventing a speedup.
+```powershell
+& $search modux --search 'REGEX MOTIF="TODO|FIXME" SOURCE DOSSIER="." RECURSIF="VRAI"' --root $root --return SOURCE --return LIGNE
+& $search modux --search 'REGEX MOTIF="example" SOURCE DOSSIER="." RECURSIF="VRAI"' --root $root --return NB_OCCURRENCES
+& $search modux --search 'IMAGE DESTINATION="." FICHIER EXTENSION=["png"]' --root $root --return SOURCE --return WIDTH --return HEIGHT
+```
+
+Route compatible literal scalars to `fauja-native.exe` first. If it returns 4, use the standard executable with a properly escaped regex literal and the same scope. Pass arguments separately and escape DSL string values. Never concatenate untrusted input into shell code. Use [the photo filter](photos.md) only to check person presence.
+
+## FAUJA file or stdin
+
+For complex quoting, provide one UTF-8 query via `--search -` on stdin or `--search query.fauja` without `modux`. Pass `--root` and `--return` on the command line. In a FAUJA script, use the indented form.
+
+```text
+CHERCHER:
+    .DESTINATION: "module.py"
+    .CODE:
+        .TYPE: FONCTION
+        .NOM: "blabla"
+```
+
+Use `--max-bytes 8192` or an appropriate `--limit` for lists. Never truncate a scalar count. Exit 0 indicates success, 3 partial output, 2 an error and 130 cancellation. Report partial results. Use `--diagnostics` only for troubleshooting. A compact result can reduce output tokens. Any speed comparison requires equal queries and results.

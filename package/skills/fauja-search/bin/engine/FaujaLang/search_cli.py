@@ -21,8 +21,8 @@ def _inside(root, value):
     return target
 
 
-def run_search(source, root, selection, *, console=False, check_cancelled=lambda: None):
-    """Accept only a single local search. No imports, scripts, model or command execution."""
+def run_search(source, root, selection, *, console=False, check_cancelled=lambda: None, people=None):
+    """A single read-only search. Only the skill's pinned photo models may run."""
     from .catalog import Catalog
     from .search import compile_search, search_instruction
     from .semantic import _attributes
@@ -36,6 +36,8 @@ def run_search(source, root, selection, *, console=False, check_cancelled=lambda
     verb = catalog.resolve_verb(item.verb)
     if not verb or verb.canonical not in {"REGEX", "SEARCH", "IMAGE", "VIDEO", "DOCUMENT"}:
         raise ValueError("Une recherche locale est attendue")
+    if people is not None and verb.canonical != "IMAGE":
+        raise ValueError("--people est réservé à IMAGE")
     subject = {"IMAGE": "image", "VIDEO": "video"}.get(verb.canonical, "file")
     errors = _attributes(catalog, verb, item.attributes, field_kind=subject, instruction_line=item.line)
     if errors:
@@ -64,6 +66,9 @@ def run_search(source, root, selection, *, console=False, check_cancelled=lambda
     plan = compile_search(item.attributes, catalog, verb, base_dir=root)
     if plan.root.resolve(strict=True) != folder or plan.detection:
         raise ValueError("Requête de fichiers incompatible")
+    if people is not None:
+        from .photo_filter import project_people
+        return project_people(replace(plan, root=folder), root, selection, check_cancelled, people)
     return project(replace(plan, root=folder), selection, check_cancelled, result_root=root)
 
 
@@ -104,9 +109,15 @@ def main(argv=None, *, modux=False):
     parser.add_argument("--group", dest="groups", action="append", default=[])
     parser.add_argument("--context", type=int, default=0)
     parser.add_argument("--diagnostics", action="store_true")
+    parser.add_argument("--people", metavar="MODE", help="IMAGE : rapide (4 threads) ou precision (6)")
+    parser.add_argument("--people-workers", type=int, metavar="N", help="Threads photo, de 1 à 8")
     args = parser.parse_args(argv)
     try:
+        if args.people_workers is not None and args.people is None:
+            raise ValueError("--people-workers nécessite --people")
         if args.search_capabilities is not None:
+            if args.people is not None:
+                raise ValueError("--people nécessite une recherche IMAGE")
             name = None if args.search_capabilities is True else args.search_capabilities
             _emit(compact(capabilities(provider=name)), sys.stdout)
             return 0
@@ -125,12 +136,23 @@ def main(argv=None, *, modux=False):
                 source = stream.read(1_024_004).decode("utf-8-sig")
         if len(source.encode()) > 1_024_000:
             raise ValueError("Requête trop longue")
-        result = run_search(source, args.root, selection, console=modux)
+        people = None
+        if args.people is None:
+            result = run_search(source, args.root, selection, console=modux)
+        else:
+            from .photo_filter import cli_diagnostics, configure
+            people = configure(args.people, args.people_workers, selection)
+            with cli_diagnostics():
+                result = run_search(source, args.root, selection, console=modux, people=people)
         _emit(result.compact(), sys.stdout)
         if result.truncated or args.diagnostics:
-            _emit(compact(result.status(args.diagnostics)) + b"\n", sys.stderr)
+            status = result.status(args.diagnostics)
+            if people is not None and args.diagnostics:
+                status["people_workers"] = people.workers
+            _emit(compact(status) + b"\n", sys.stderr)
         return 3 if result.truncated else 0
-    except (OSError, ValueError, SyntaxError, RuntimeError, LookupError, re.error, OverflowError) as error:
+    except (OSError, ValueError, SyntaxError, RuntimeError, LookupError, re.error, OverflowError,
+            ImportError, AttributeError) as error:
         _emit((str(error) + "\n").encode("utf-8", "replace"), sys.stderr)
         return 2
     except KeyboardInterrupt:

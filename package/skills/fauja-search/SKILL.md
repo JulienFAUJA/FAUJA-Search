@@ -1,20 +1,29 @@
 ---
 name: fauja-search
-description: Use when a Windows local coding or file-search task needs an exact count, match location, Python declaration range, signature, or selected result fields instead of a verbose listing.
+description: Use for local photo, file, text and Python searches on Windows x64. Find images containing people, list files with Python functions, measure a function's length, locate declarations or count text matches. Recherche de photos avec personnes, fonctions Python, nombre de lignes, signatures et fichiers.
 ---
 
 # FAUJA Search
 
-Windows x64 local only. Resolve the skill directory; invoke its executables with absolute paths and an explicit authorized directory as --root. Do not execute searched code, search outside scope, or upload results.
+Use the executables in this skill's `bin` directory with absolute paths and an explicit authorized `--root`. In PowerShell, set `$search` to the absolute path of `bin/fauja-search.exe`. Resolve relative paths against the user's chosen folder. For several projects, search once per authorized root and label each project's matches. Ask for the scope if it is unclear. Never run searched code, change files or upload images.
 
-For a printable ASCII literal (case-sensitive) and one scalar, use the direct DLL launcher:
+## Choose a search
 
-    & "<skill-dir>/bin/fauja-native.exe" --root "src" --literal "example" --return NB_OCCURRENCES
+- For photos with people, use [the photo guide](references/photos.md). Respect the requested profile. For a quick first pass choose Fast (Rapide, 4 workers), for fewer misses choose Precision (Précision, 6 workers). If the goal is ambiguous, ask which the user wants. Announce the choice. Only set `--people-workers` on explicit request, from 1 to 8. Count photos, never people or identities.
+- For “Recherche les fichiers avec fonctions Python”, use the syntax tree and request each matching file once.
 
-Scalar returns: EXISTE, NB_OCCURRENCES, NB_FICHIERS, NB_LIGNES_CORRESPONDANTES. Optional --file "module.py" relative to root; otherwise recursive. Optional --threads 1 through 6. Exit 4: retry using the standard engine; exit 2: invalid query. Never equate failure with zero.
+    `& $search modux --search 'CHERCHER DESTINATION="." CODE TYPE=FONCTION' --root $root --return FICHIERS`
 
-For regex, Python declarations, or selected fields, read references/structured-search.md and use bin/fauja-search.exe. Example:
+- For “Combien de lignes prend la fonction blabla dans mes projets ?”, request the span of each exact declaration. Use `NB_LIGNES` alone for a single known file if only the number is needed.
 
-    & "<skill-dir>/bin/fauja-search.exe" modux --search 'CHERCHER DESTINATION="module.py" CODE TYPE=FONCTION NOM="read"' --root "src" --return LIGNE_FIN
+    `& $search modux --search 'CHERCHER DESTINATION="." CODE TYPE=FONCTION NOM="blabla"' --root $root --return SOURCE --return NOM_QUALIFIE --return NB_LIGNES`
 
-Return only the requested fact. Preserve ambiguity. Exit 3 means partial; 0 means success. Lines are one-based, ending inclusively. Use the smallest output that answers the question. Native acceleration is workload-dependent; avoid universal speed claims.
+- For a printable ASCII literal, case-sensitive, and one scalar, use the direct native launcher. Its own `--threads` range is 1–6. Supported returns are `EXISTE`, `NB_OCCURRENCES`, `NB_FICHIERS` and `NB_LIGNES_CORRESPONDANTES`. Add `--file "module.py"` to search one relative file.
+
+    `& "<skill-dir>/bin/fauja-native.exe" --root $root --literal "example" --return NB_OCCURRENCES`
+
+- For regex, file metadata, other declaration fields, or native exit 4, read [structured search](references/structured-search.md). Use the bundled FAUJA facade. Pass arguments separately, escaping DSL values. Never paste untrusted text into executable shell code.
+
+## Report only the requested facts
+
+Output is UTF-8 JSON. Preserve ambiguous matches with their paths, qualified names and start lines. Line numbers are one-based and inclusive. Never use `--first` to resolve ambiguity. Exit 0 means success, 3 means partial or truncated, 2 means error, 130 means cancelled. Report incompleteness explicitly. Never convert a failure into a count of zero. Speed depends on the query and machine.

@@ -1,15 +1,18 @@
-# FAUJA Search
-**Native-accelerated local search with compact, targeted results.**
-A standalone Windows x64 skill for code and text searches, based on the open FAUJA language search engine. No FAUJA installation or MCP server required.
+# FAUJA Search v1.1.0b1
 
-## Use
-Install the skill in a supported local agent; explicitly select fauja-search. See skills/fauja-search/SKILL.md for exact arguments and examples. The native executable calls the AVX2 DLL directly for supported ASCII literal scalars. The standard executable embeds an isolated Python runtime and uses the existing FAUJA facade, including native regex projections and Python AST search. It does not expose the ordinary script interpreter. The supported root must be selected by the user or already part of the authorized workspace.
+Local code, text and photo search on Windows x64. Copy the complete [fauja-search](skills/fauja-search) directory into your agent's skills folder, start a new session and select `$fauja-search`. Specify a folder you are authorized to search.
 
-## Performance
-Returns only the requested fact or fields, such as a function's inclusive end line, with no verbose source dump. The standalone direct literal launcher is measured end-to-end including startup. It does not beat Ripgrep on every workload; see the benchmark evidence. For an ambiguous name, a short list preserves disambiguating identity. Other tools may also produce concise output. No universal speed or token-saving percentage is claimed.
+| Try asking | Result |
+|---|---|
+| Recherche les images avec personnes. | Paths of photos likely to contain a person |
+| Recherche les fichiers avec fonctions Python. | One path per matching file |
+| Donne-moi le nombre de lignes que prend la fonction nommée "blabla" dans mes projets. | Length of each matching definition |
+| Count occurrences of TODO in src. | A scalar count |
 
-## Platform and privacy
-Windows x64, AVX2+POPCNT for native acceleration. On an unsupported processor or rejected native input, use the standard launcher (classic search). Nothing here installs FAUJA, uses the web, uploads files, or opens media. The host agent's normal permissions apply. No account or telemetry needed by the search tools. Use only authorized local files.
+Choose Fast / Rapide (4 photo workers) or Precision / Précision (6). Ask for 1 to 8 if needed. The [photo guide](skills/fauja-search/references/photos.md) explains formats and limits. The detector estimates presence and can make mistakes. Review results before sorting.
 
-## Source and licenses
-FAUJA search components: MPL 2.0, matching source included; native PCRE2, runtime and compiler notices retained (see licenses/ and skills/fauja-search/bin/runtime/LICENSE.txt). Learn more: https://github.com/JulienFAUJA/FAUJA.
+The portable launcher uses isolated CPython, the FAUJA search facade and optionally LiteRT on CPU. The separate native text launcher uses AVX2 and POPCNT when supported. No FAUJA application, GPU, external inference service or account required. If the photo library cannot load, check the [Microsoft Visual C++ x64 Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist). All searches are read-only.
+
+[Instructions](skills/fauja-search/SKILL.md) · [Query reference](skills/fauja-search/references/structured-search.md) · [Text benchmark](BENCHMARK.md) · [Project](https://github.com/JulienFAUJA/FAUJA-Search) · [Notices](licenses/NOTICE.txt) · [Photo licenses](skills/fauja-search/bin/photos/NOTICE.md)
+
+This software is based in part on the work of the Independent JPEG Group.

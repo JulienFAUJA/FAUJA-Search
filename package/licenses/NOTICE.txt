@@ -1,2 +1,10 @@
-FAUJA Search 1.0.0
-Uses the publicly qualified FAUJA 6.135.0b631 search components. MPL-2.0 source files are shipped directly in skills/fauja-search/bin/engine and licenses/source, together with the package license. Native PCRE2 licenses accompany the library. GPL/GCC runtime exception and MinGW/Winpthreads notices are in this directory. The bundled isolated CPython 3.14.5 and Microsoft runtime notices are in skills/fauja-search/bin/runtime/LICENSE.txt. No FHUD/SoftHUB proprietary runtime, optional ML models, Qt, or private SDK files are bundled. Do not imply endorsement by Microsoft or OpenAI.
+FAUJA Search v1.1.0b1
+
+The public FAUJA 6.135.0b631 search components and the FAUJA Search adapters are covered by MPL 2.0. Matching source is included in skills/fauja-search/bin/engine, skills/fauja-search/bin/photos/src and licenses/source. See the package LICENSE. PCRE2 notices accompany the library. GPL/GCC runtime exception, MinGW-w64 and Winpthreads notices are in this directory.
+
+The isolated CPython 3.14.5 and Microsoft runtime notices are in skills/fauja-search/bin/runtime/LICENSE.txt.
+
+The optional photo filter includes the LiteRT CPU library, two modified single-class MediaPipe object detection models and libjpeg-turbo. See skills/fauja-search/bin/photos/NOTICE.md and its licenses directory for provenance, modifications and terms.
+
+This software is based in part on the work of the Independent JPEG Group.
+Do not imply endorsement by Microsoft, Google or OpenAI.

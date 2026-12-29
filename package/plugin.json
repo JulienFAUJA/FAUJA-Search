@@ -1,14 +1,14 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "fauja-search",
-  "version": "1.0.0",
-  "description": "Local code and text search with compact, targeted results. Native AVX2 acceleration for compatible queries.",
+  "version": "1.1.0+b1",
+  "description": "Find local photos with people, Python declarations and text. Return just the requested paths, counts or fields.",
   "author": {
     "name": "JulienFAUJA",
     "url": "https://github.com/JulienFAUJA"
   },
-  "homepage": "https://github.com/JulienFAUJA/FAUJA",
-  "repository": "https://github.com/JulienFAUJA/FAUJA",
+  "homepage": "https://github.com/JulienFAUJA/FAUJA-Search",
+  "repository": "https://github.com/JulienFAUJA/FAUJA-Search",
   "license": "MPL-2.0",
   "keywords": [
     "code-search",
@@ -17,35 +17,38 @@
     "local",
     "AVX2",
     "tokens",
-    "developer-tools"
+    "developer-tools",
+    "photo-search",
+    "person-detection"
   ],
   "extensions": {
     "com.openai": {
       "requires_local_executor": true,
       "interface": {
         "displayName": "FAUJA Search",
-        "shortDescription": "Compact native code search",
-        "longDescription": "Search authorized local files and Python declarations for exactly the information you need: a line number, range, count, signature, or selected fields. Native AVX2-accelerated text search on compatible Windows x64 systems; structured search uses the FAUJA search engine. Compact responses can reduce result tokens when compared with verbose listings. Speed depends on the query and corpus. Windows desktop execution only; no external service, account, or installed FAUJA application required.",
+        "shortDescription": "Search code, text and photos locally",
+        "longDescription": "Find photos likely to contain a person, list files with Python functions or measure a named function across projects. Choose Fast or Precision on CPU. Search literal text and regular expressions with native acceleration for compatible requests. Use only authorized local folders on Windows x64.",
         "developerName": "JulienFAUJA",
         "category": "Developer Tools",
         "capabilities": [
           "Local literal and regex search",
           "Python syntax-tree search",
-          "Compact scalar and structured results"
+          "Compact scalar and structured results",
+          "Local person-presence filtering in photos"
         ],
-        "websiteURL": "https://github.com/JulienFAUJA/FAUJA",
-        "supportURL": "https://github.com/JulienFAUJA/FAUJA/issues",
+        "websiteURL": "https://github.com/JulienFAUJA/FAUJA-Search",
+        "supportURL": "https://github.com/JulienFAUJA/FAUJA-Search/issues",
         "defaultPrompt": [
-          "Find the inclusive end line of a Python function.",
-          "Count occurrences of a literal in my source folder.",
-          "Return only matching file paths and line numbers."
+          "Recherche les images avec personnes en mode rapide.",
+          "Recherche les fichiers avec fonctions Python.",
+          "Donne-moi le nombre de lignes que prend la fonction nommée \"blabla\" dans mes projets."
         ],
         "brandColor": "#253B68",
         "logo": "./assets/logo.svg",
         "composerIcon": "./assets/logo.svg"
       },
       "publication": {
-        "release_notes": "Initial standalone Windows x64 release. Native and structured search, compact outputs and documented fallback."
+        "release_notes": "v1.1.0b1 adds CPU photo search with Fast (4 workers) and Precision (6 workers), adjustable up to 8, plus an English and French prompt guide."
       }
     }
   }
